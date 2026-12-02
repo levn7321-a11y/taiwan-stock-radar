@@ -98,6 +98,17 @@ div[data-testid="stMetricValue"] {
 .stock-up {color:#e74b58;font-weight:700}
 .stock-down {color:#15a36c;font-weight:700}
 .stock-muted {color:#8995a6}
+/* Override desktop-only spacing rules on smaller screens. */
+@media (max-width: 767px) {
+  .block-container { padding: .8rem .75rem 2rem !important; }
+  h1 { font-size: 1.45rem !important; line-height: 1.35 !important; }
+  .market-header { padding: 10px 12px !important; }
+  .stock-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .stock-table { font-size: 13px !important; }
+  .stock-table th, .stock-table td { padding: 9px 7px !important; }
+  div[data-testid="stMetric"] { padding: 9px !important; }
+  div[data-testid="stMetricValue"] { font-size: 1.25rem !important; }
+}
 </style>
 """, unsafe_allow_html=True)
 

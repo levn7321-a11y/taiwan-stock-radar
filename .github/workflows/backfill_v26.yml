@@ -8,6 +8,7 @@ on:
       - '.github/workflows/backfill_v26.yml'
       - 'backfill_ma240.py'
       - 'runtime_db.py'
+      - 'repair_recent_prices.py'
   workflow_dispatch:
     inputs:
       days:
@@ -69,6 +70,10 @@ jobs:
           else
             python backfill_ma240.py --target 260 --batches 1 --days "$DAYS"
           fi
+
+      - name: 修補最近五個交易日缺少的官方上市／上櫃行情
+        run: |
+          python repair_recent_prices.py --days 5
 
       - name: 完整壓縮保存歷史資料庫
         run: |

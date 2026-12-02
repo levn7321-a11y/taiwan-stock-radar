@@ -1,0 +1,43 @@
+name: 5分K資料驗證與盤中來源連線檢查
+on:
+  push:
+    branches: [feature/five-minute-candles]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intraday:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt 'altair>=5,<7'
+      - name: 驗證程式語法
+        run: python -m compileall -q intraday_five_minute.py technical_charts.py price_periods.py pages
+      - name: 驗證真實分鐘OHLC資料轉換及三個頁面
+        run: python -m unittest discover -s tests -p 'test_five_minute.py' -v
+      - name: 試連Yahoo Finance台股5分K來源（非必要外部連線）
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import requests
+          for host in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
+              try:
+                  r=requests.get(f"https://{host}/v8/finance/chart/2330.TW",
+                      params={"interval":"5m","range":"5d"},
+                      headers={"User-Agent":"Mozilla/5.0"},
+                      timeout=12)
+                  print(host,"HTTP",r.status_code)
+                  if r.ok:
+                      result=r.json()["chart"]["result"]
+                      print("2330.TW 5m candle count:", len(result[0].get("timestamp",[])) if result else 0)
+                      if result and result[0].get("timestamp"):
+                          break
+              except Exception as err:
+                  print(host,type(err).__name__)
+          PY

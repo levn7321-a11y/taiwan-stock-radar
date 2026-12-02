@@ -1,12 +1,13 @@
 name: Taiwan stock daily refresh
 on:
   schedule:
-    # 17:30 Asia/Taipei, Monday-Friday (09:30 UTC)
+    # 17:30 and 19:00 Asia/Taipei, Monday-Friday; second run retries late feeds
     - cron: '30 9 * * 1-5'
+    - cron: '0 11 * * 1-5'
   workflow_dispatch:
     inputs:
       backfill_days:
-        description: 'Optional historical backfill calendar days (0 = latest only)'
+        description: 'Optional price-history calendar days (0 = latest only)'
         required: false
         default: '0'
 permissions:
@@ -27,16 +28,45 @@ jobs:
           python-version: '3.11'
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Fetch and persist data
+      - name: Restore full historical database before writing
+        run: |
+          python - <<'PY'
+          from runtime_db import ensure_db
+          print("Restored:", ensure_db())
+          PY
+      - name: Update official daily close prices
         env:
           DAYS: ${{ github.event.inputs.backfill_days || '0' }}
         run: python daily_update.py --backfill-days "$DAYS"
-      - name: Commit updated database
+      - name: Update institutional trades for both markets
+        run: python institutional_daily_refresh.py --lookback 12
+      - name: Pack complete database for Streamlit restoration
+        run: |
+          python - <<'PY'
+          import gzip
+          import os
+          import shutil
+          import sqlite3
+          from pathlib import Path
+          from storage import DB
+          target = Path('twstock_full.sqlite3.gz')
+          with sqlite3.connect(DB) as con:
+              check = con.execute('PRAGMA quick_check').fetchone()[0]
+              if check != 'ok':
+                  raise RuntimeError(f'Invalid SQLite: {check}')
+              con.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+          temp = target.with_suffix('.gz.tmp')
+          with open(DB, 'rb') as source, gzip.open(temp, 'wb', compresslevel=6) as output:
+              shutil.copyfileobj(source, output)
+          os.replace(temp, target)
+          print('Archive bytes:', target.stat().st_size)
+          PY
+      - name: Commit latest full database and tracked fallback
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add twstock.sqlite3
+          git add twstock.sqlite3 twstock_full.sqlite3.gz
           if ! git diff --cached --quiet; then
-            git commit -m 'data: update official daily stock prices'
+            git commit -m 'data: sync official daily prices and institutional trades'
             git push
           fi

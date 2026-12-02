@@ -430,6 +430,7 @@ def render_stock_analysis(market, code, name, inst):
     st.caption("查看 5 分鐘 K 線：請在下方「K 線週期」選擇【5分K】。")
     timeframe = st.segmented_control(
         "K 線週期", ["5分K", "日線", "週線", "月線"],
+        format_func=lambda value: {"5分K": "5分K", "日線": "日 K", "週線": "週 K", "月線": "月 K"}[value],
         default="5分K" if st.query_params.get("tf") == "5m" else "日線", key=f"timeframe_{market}_{code}"
     )
     if timeframe == "5分K":

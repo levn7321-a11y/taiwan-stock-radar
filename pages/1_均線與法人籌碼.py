@@ -9,6 +9,7 @@ import altair as alt
 import streamlit as st
 from top_nav import show_top_nav
 from price_periods import convert_price_period, chart_tail_count
+from intraday_five_minute import fetch_five_minute_bars, INTRADAY_PERIOD_OPTIONS, five_minute_caption
 from technical_charts import chart_view, PANEL_OPTIONS, calculate_kd, valid_ohlc_bars
 from search_popularity import record_stock_search, top_stock_searches
 from ranking_snapshot import snapshot_ranking
@@ -427,23 +428,39 @@ def render_stock_analysis(market, code, name, inst):
     )
 
     timeframe = st.segmented_control(
-        "K 線週期", ["日線", "週線", "月線"],
+        "K 線週期", ["5分K", "日線", "週線", "月線"],
         default="日線", key=f"timeframe_{market}_{code}"
     )
-    period = st.radio(
-        "觀察期間",
-        ["3個月", "6個月", "1年", "全部"],
-        index=2,
-        horizontal=True,
-        key=f"period_{market}_{code}"
-    )
-    chart_source = convert_price_period(s, timeframe or "日線")
-    show = chart_source.tail(chart_tail_count(timeframe or "日線", period, len(chart_source)))
-    st.caption(f"目前顯示：{timeframe or '日線'}｜週／月線為收盤價聚合後重新計算的各期均線，非日線均線。")
+    if timeframe == "5分K":
+        period = st.radio(
+            "5 分 K 觀察期間", INTRADAY_PERIOD_OPTIONS,
+            index=1, horizontal=True, key=f"intraday_period_{market}_{code}"
+        )
+        try:
+            chart_source, updated = fetch_five_minute_bars(market, code, period)
+        except (RuntimeError, ValueError) as exc:
+            st.warning(str(exc))
+            return
+        show = chart_source
+        st.caption(five_minute_caption() + f"｜取回時間：{updated}（台灣）")
+        if st.button("🔄 重新抓取5分K", key=f"refresh_5m_{market}_{code}"):
+            fetch_five_minute_bars.clear()
+            st.rerun()
+    else:
+        period = st.radio(
+            "觀察期間",
+            ["3個月", "6個月", "1年", "全部"],
+            index=2,
+            horizontal=True,
+            key=f"period_{market}_{code}"
+        )
+        chart_source = convert_price_period(s, timeframe or "日線")
+        show = chart_source.tail(chart_tail_count(timeframe or "日線", period, len(chart_source)))
+        st.caption(f"目前顯示：{timeframe or '日線'}｜週／月線為收盤價聚合後重新計算的各期均線，非日線均線。")
 
     st.subheader("📈 K 線與技術指標")
     indicator = st.segmented_control(
-        "下方指標切換", PANEL_OPTIONS,
+        "下方指標切換", PANEL_OPTIONS if timeframe != "5分K" else PANEL_OPTIONS[:3],
         default="成交量", key=f"indicator_{market}_{code}"
     )
     # 使用該市場完整交易日曆檢查法人資料是否漏日。

@@ -166,6 +166,50 @@ def _theme_css(light):
       box-shadow: 0 12px 28px rgba(0,0,0,.22);
     }}
 
+    /* Desktop storefront-style navigation. */
+    @media (min-width: 768px) {{
+      .st-key-radar_top_nav {{
+        margin: 12px 0 18px !important;
+        padding: 12px 16px !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+      }}
+      .st-key-radar_top_nav [data-testid="stPageLink"] a {{
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        padding: 11px 8px !important;
+        min-height: 44px !important;
+        font-size: clamp(14px, 1.05vw, 16px) !important;
+        font-weight: 650 !important;
+        line-height: 1.45 !important;
+        white-space: nowrap !important;
+        text-decoration: none !important;
+        border: none !important;
+        border-radius: 6px !important;
+        background: transparent !important;
+        color: {text} !important;
+      }}
+      .st-key-radar_top_nav [data-testid="stPageLink"] a:hover {{
+        background: {hover} !important;
+        color: {accent} !important;
+      }}
+      .st-key-radar_top_nav [data-testid="stPageLink"] a[aria-current="page"] {{
+        color: {accent} !important;
+        background: {hover} !important;
+      }}
+      .st-key-radar_top_nav [data-testid="stPageLink"] a p {{
+        font-size: inherit !important;
+        color: inherit !important;
+      }}
+      .st-key-radar_top_nav [data-testid="stPopover"] button {{
+        min-height: 40px !important;
+        font-size: 14px !important;
+        padding: 7px 14px !important;
+        border: 1px solid {border} !important;
+        border-radius: 7px !important;
+      }}
+    }}
     /* Phone layout: readable text, finger-friendly controls, and no page-wide overflow. */
     .st-key-radar_mobile_nav {{ display: none; }}
     @media (max-width: 767px) {{
@@ -320,15 +364,23 @@ def show_top_nav(*, restore_db=True):
     st.session_state["_radar_theme_toggle"] = bool(st.session_state["radar_light_theme"])
     st.session_state["_radar_mobile_theme_toggle"] = bool(st.session_state["radar_light_theme"])
     st.markdown(_theme_css(bool(st.session_state["radar_light_theme"])), unsafe_allow_html=True)
+    # Desktop: horizontal, directly clickable text links with no decorative icons.
     with st.container(key="radar_top_nav"):
-        cols = st.columns([1, 1, 1.2, 1, 1, 1, 0.65, 1.0], gap="small", vertical_alignment="center")
-        for col, (title, links) in zip(cols, MENUS):
+        desktop_destinations = [
+            ("市場掃描", "app.py"),
+            ("行情與均線", "pages/1_均線與法人籌碼.py"),
+            ("個股分析", "pages/2_個股技術分析.py"),
+            ("法人買賣超", "pages/4_法人買賣超排行.py"),
+            ("自選個股", "pages/3_自選個股.py"),
+            ("近期高分", "pages/5_近期高分股票.py"),
+        ]
+        nav_cols = st.columns(6, gap="small", vertical_alignment="center")
+        for col, (label, target) in zip(nav_cols, desktop_destinations):
             with col:
-                with st.popover(title, use_container_width=True):
-                    for label, path in links:
-                        st.page_link(path, label=label, use_container_width=True)
-        with cols[-2]:
-            with st.popover("🔍 搜尋", use_container_width=True):
+                st.page_link(target, label=label, use_container_width=True)
+        search_col, theme_col = st.columns([4, 1], gap="medium", vertical_alignment="center")
+        with search_col:
+            with st.popover("搜尋股票", use_container_width=False):
                 db = Path(__file__).resolve().parent / "twstock.sqlite3"
                 try:
                     if db.exists():
@@ -350,9 +402,9 @@ def show_top_nav(*, restore_db=True):
                         st.switch_page("pages/1_均線與法人籌碼.py")
                 else:
                     st.caption("目前沒有可用的股票名單")
-        with cols[-1]:
-            st.toggle("☀️ 白底模式", key="_radar_theme_toggle",
-                      on_change=_save_theme, help="關閉為黑底模式；切換後立即套用。")
+        with theme_col:
+            st.toggle("白底模式", key="_radar_theme_toggle",
+                      on_change=_save_theme, help="關閉可切換為黑底模式")
     # Phone menu: directly clickable text, similar to a clean storefront navigation.
     # st.page_link is native Streamlit navigation and preserves multi-page app routing.
     with st.container(key="radar_mobile_nav"):

@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from technical_charts import chart_view, PANEL_OPTIONS, calculate_kd, valid_ohlc_bars
 from price_periods import convert_price_period, chart_tail_count
+from intraday_five_minute import fetch_five_minute_bars, INTRADAY_PERIOD_OPTIONS, five_minute_caption
 
 import pandas as pd
 import streamlit as st
@@ -240,14 +241,28 @@ p = prices[(prices["market"] == market) & (prices["code"] == code)].sort_values(
 if p.empty:
     st.warning("這檔股票沒有歷史行情。")
 else:
-    timeframe = st.segmented_control("K 線週期", ["日線", "週線", "月線"],
+    timeframe = st.segmented_control("K 線週期", ["5分K", "日線", "週線", "月線"],
                                      default="日線", key="watch_timeframe")
-    period = st.radio("觀察期間", ["3個月", "6個月", "1年", "全部"],
-                      index=2, horizontal=True, key="watch_period")
-    indicator = st.segmented_control("下方指標切換", PANEL_OPTIONS,
+    if timeframe == "5分K":
+        period = st.radio("5 分 K 觀察期間", INTRADAY_PERIOD_OPTIONS,
+                          index=1, horizontal=True, key="watch_intraday_period")
+        try:
+            shown, updated = fetch_five_minute_bars(market, code, period)
+        except (RuntimeError, ValueError) as exc:
+            st.warning(str(exc))
+            st.stop()
+        st.caption(five_minute_caption() + f"｜取回時間：{updated}（台灣）")
+        if st.button("🔄 重新抓取5分K", key="watch_refresh_5m"):
+            fetch_five_minute_bars.clear()
+            st.rerun()
+    else:
+        period = st.radio("觀察期間", ["3個月", "6個月", "1年", "全部"],
+                          index=2, horizontal=True, key="watch_period")
+        bars = convert_price_period(p, timeframe or "日線")
+        shown = bars.tail(chart_tail_count(timeframe or "日線", period, len(bars)))
+    indicator = st.segmented_control("下方指標切換",
+                                     PANEL_OPTIONS if timeframe != "5分K" else PANEL_OPTIONS[:3],
                                      default="成交量", key="watch_indicator")
-    bars = convert_price_period(p, timeframe or "日線")
-    shown = bars.tail(chart_tail_count(timeframe or "日線", period, len(bars)))
     d = inst[(inst["market"] == market) & (inst["code"] == code)].copy() if not inst.empty else pd.DataFrame()
     # 以全市場實際交易日檢查法人完整性，而非只使用這檔股票的交易日期。
     @st.cache_data(ttl=300)

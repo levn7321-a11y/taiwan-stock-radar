@@ -95,7 +95,7 @@ def chart_view(bars, panel, frequency="日線", inst=None, calendar=None):
     skipped_warning = warning
     prepared = calculate_kd(clean)
     df = prepared.reset_index().copy()
-    df["日期"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
+    df["日期"] = pd.to_datetime(df["date"]).dt.strftime("%m-%d %H:%M" if frequency == "5分K" else "%Y-%m-%d")
     df["漲跌"] = df["close"]-df["open"]
     df["漲跌幅%"] = (df["close"]/df["open"]-1)*100
     df["方向"] = df["漲跌"].map(lambda x: "上漲" if x>0 else "下跌" if x<0 else "持平")
@@ -147,7 +147,7 @@ def chart_view(bars, panel, frequency="日線", inst=None, calendar=None):
         if col in df and df[col].notna().any():
             layers.append(base.mark_line(strokeWidth=1.6,color=hue).encode(x=xt,
                 y=alt.Y(f"{col}:Q"),tooltip=[alt.Tooltip("日期:N"),alt.Tooltip(f"{col}:Q",format=",.2f")]))
-    primary=alt.layer(*layers).properties(height=355,title="紅漲綠跌｜日／週／月 K 線與移動平均線")
+    primary=alt.layer(*layers).properties(height=355,title=f"紅漲綠跌｜{frequency}與移動平均線")
     if panel=="成交量":
         volumes = base.mark_bar(size=10).encode(x=xt,
             y=alt.Y("volume:Q",title="成交量（股）"),color=color,
@@ -194,7 +194,10 @@ def chart_view(bars, panel, frequency="日線", inst=None, calendar=None):
                 x=xt, y=alt.Y("close:Q", title="乖離率（資料不足）")
             )
     else:
-        if inst is None or calendar is None or len(calendar)==0:
+        if frequency == "5分K":
+            warning = "投信、外資買賣超只有日資料，無法顯示 5 分鐘買賣超；請切回日／週／月線。"
+            bottom = base.mark_point(opacity=0).encode(x=xt, y=alt.Y("volume:Q", title="無分鐘法人資料"))
+        elif inst is None or calendar is None or len(calendar)==0:
             warning="目前沒有法人資料，無法顯示買賣超"
             bottom=base.mark_point(opacity=0).encode(x=xt,y=alt.Y("volume:Q",title="缺法人資料"))
         else:

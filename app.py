@@ -147,7 +147,12 @@ st.subheader("📡 短線突破掃描")
 if st.button("🔍 開始掃描行情", type="primary", key="home_scan_start"):
     st.session_state["home_scan_enabled"] = True
 if st.session_state.get("home_scan_enabled", False):
+    # Only restore full archive after user explicitly opens the market scanner.
+    # The smaller checked-in fallback DB can be a day behind the latest
+    # official gzip snapshot, so it must not silently drive the scanner.
+    from runtime_db import ensure_db
     from storage import DB as LOCAL_DB
+    ensure_db()
     df = load_home_scan(LOCAL_DB.stat().st_mtime_ns)
     a, b, c = st.columns(3)
     a.metric('已存股票數', df[['market', 'code']].drop_duplicates().shape[0] if len(df) else 0)

@@ -58,6 +58,15 @@ if inst.empty:
     st.warning("目前沒有完整三大法人資料。")
     st.stop()
 
+price_latest = calendar["date"].max() if not calendar.empty else pd.NaT
+inst_latest = inst["date"].max() if not inst.empty else pd.NaT
+st.caption(f"資料庫行情最後日期：{price_latest.date() if pd.notna(price_latest) else '未知'}｜法人資料最後日期：{inst_latest.date() if pd.notna(inst_latest) else '未知'}")
+if pd.notna(price_latest) and pd.notna(inst_latest) and inst_latest < price_latest:
+    st.warning(f"⚠️ 法人資料落後行情：最新行情 {price_latest.date()}，法人只到 {inst_latest.date()}。此頁尚未串接即時法人更新，請勿將下方排行視為最新交易日。")
+elif pd.notna(inst_latest) and (pd.Timestamp.now(tz="Asia/Taipei").tz_localize(None).normalize() - inst_latest).days > 3:
+    st.warning(f"⚠️ 法人最後紀錄為 {inst_latest.date()}，請確認是否已完成最新交易日的資料更新；休市日可能沒有新資料。")
+st.info("外資／投信／自營商屬收盤後公布的日資料，5 分 K 不包含分鐘法人買賣超。")
+
 c1,c2,c3,c4 = st.columns([1.2,1.2,1.4,1.2])
 with c1:
     market_choice = st.selectbox("市場",["上市＋上櫃","上市","上櫃"])

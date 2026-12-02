@@ -427,9 +427,10 @@ def render_stock_analysis(market, code, name, inst):
         f"｜有效交易日：{len(s)}"
     )
 
+    st.caption("查看 5 分鐘 K 線：請在下方「K 線週期」選擇【5分K】。")
     timeframe = st.segmented_control(
         "K 線週期", ["5分K", "日線", "週線", "月線"],
-        default="日線", key=f"timeframe_{market}_{code}"
+        default="5分K" if st.query_params.get("tf") == "5m" else "日線", key=f"timeframe_{market}_{code}"
     )
     if timeframe == "5分K":
         period = st.radio(

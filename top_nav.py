@@ -194,9 +194,46 @@ def _theme_css(light):
         padding: 0.65rem 0.7rem 0.35rem;
         margin: 0.4rem 0 0.9rem;
       }}
+      .st-key-radar_mobile_nav .radar-mobile-heading {{
+        font-size: 18px !important;
+        line-height: 1.45;
+        font-weight: 750;
+        letter-spacing: 0.01em;
+        color: {text};
+        padding: 0.2rem 0.15rem 0.65rem;
+        border-bottom: 1px solid {border};
+        margin-bottom: 0.65rem;
+      }}
       .st-key-radar_mobile_nav [data-testid="stHorizontalBlock"] {{
-        align-items: end !important;
-        gap: 0.55rem !important;
+        gap: 0.35rem !important;
+      }}
+      .st-key-radar_mobile_nav [data-testid="stPageLink"] a {{
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        min-height: 45px !important;
+        padding: 0.7rem 0.7rem !important;
+        border: 1px solid {border} !important;
+        border-radius: 8px !important;
+        background: {panel} !important;
+        color: {text} !important;
+        font-size: 16px !important;
+        font-weight: 600 !important;
+        line-height: 1.4 !important;
+        text-decoration: none !important;
+        white-space: normal !important;
+      }}
+      .st-key-radar_mobile_nav [data-testid="stPageLink"] a:hover {{
+        background: {hover} !important;
+        color: {accent} !important;
+      }}
+      .st-key-radar_mobile_nav [data-testid="stPageLink"] a[aria-current="page"] {{
+        border-color: {accent} !important;
+        color: {accent} !important;
+        font-weight: 700 !important;
+      }}
+      .st-key-radar_mobile_nav [data-testid="stToggle"] {{
+        margin: 0.5rem 0 0.1rem !important;
       }}
       [data-testid="stApp"] button, [data-testid="stApp"] [role="button"] {{
         min-height: 42px;
@@ -316,29 +353,24 @@ def show_top_nav(*, restore_db=True):
         with cols[-1]:
             st.toggle("☀️ 白底模式", key="_radar_theme_toggle",
                       on_change=_save_theme, help="關閉為黑底模式；切換後立即套用。")
-    # Render a compact, independent menu on phones; desktop retains popover navigation.
+    # Phone menu: directly clickable text, similar to a clean storefront navigation.
+    # st.page_link is native Streamlit navigation and preserves multi-page app routing.
     with st.container(key="radar_mobile_nav"):
+        st.markdown('<div class="radar-mobile-heading">台股 AI 突破雷達</div>', unsafe_allow_html=True)
         mobile_destinations = [
-            ("🏠 市場掃描首頁", "app.py"),
-            ("📊 行情與均線", "pages/1_均線與法人籌碼.py"),
-            ("📈 個股技術分析", "pages/2_個股技術分析.py"),
-            ("🏦 法人買賣超排行", "pages/4_法人買賣超排行.py"),
-            ("⭐ 我的自選個股", "pages/3_自選個股.py"),
-            ("🏆 近期高分股票", "pages/5_近期高分股票.py"),
+            ("市場掃描", "app.py"),
+            ("行情與均線", "pages/1_均線與法人籌碼.py"),
+            ("個股分析", "pages/2_個股技術分析.py"),
+            ("法人買賣超", "pages/4_法人買賣超排行.py"),
+            ("自選個股", "pages/3_自選個股.py"),
+            ("近期高分", "pages/5_近期高分股票.py"),
         ]
-        nav_col, open_col = st.columns([3, 1], gap="small", vertical_alignment="bottom")
-        with nav_col:
-            selected_page = st.selectbox(
-                "📱 快速導覽", range(len(mobile_destinations)),
-                format_func=lambda i: mobile_destinations[i][0],
-                key="radar_mobile_destination",
-            )
-        with open_col:
-            if st.button("前往", key="radar_mobile_go", use_container_width=True):
-                st.switch_page(mobile_destinations[selected_page][1])
+        mobile_cols = st.columns(2, gap="small")
+        for idx, (label, target) in enumerate(mobile_destinations):
+            with mobile_cols[idx % 2]:
+                st.page_link(target, label=label, use_container_width=True)
         st.toggle(
-            "☀️ 白底模式", key="_radar_mobile_theme_toggle",
+            "白底模式", key="_radar_mobile_theme_toggle",
             on_change=_save_theme, args=("_radar_mobile_theme_toggle",),
-            help="手機版也可切換黑底／白底",
+            help="關閉可切換為黑底模式",
         )
-

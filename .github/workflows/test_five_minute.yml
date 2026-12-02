@@ -26,6 +26,9 @@ jobs:
         run: |
           python - <<'PY'
           import requests
+          from intraday_five_minute import parse_yahoo_5m
+          from price_periods import add_indicators
+          from technical_charts import chart_view
           for host in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
               try:
                   r=requests.get(f"https://{host}/v8/finance/chart/2330.TW",
@@ -37,6 +40,12 @@ jobs:
                       result=r.json()["chart"]["result"]
                       print("2330.TW 5m candle count:", len(result[0].get("timestamp",[])) if result else 0)
                       if result and result[0].get("timestamp"):
+                          bars=add_indicators(parse_yahoo_5m(r.json()))
+                          chart,warning=chart_view(bars,"乖離率",frequency="5分K")
+                          assert chart is not None
+                          spec=chart.to_dict()
+                          print("Real 2330.TW rendered bars:",len(bars),"last:",bars.index.max())
+                          print("Real BIAS6:",bars["BIAS6"].iloc[-1])
                           break
               except Exception as err:
                   print(host,type(err).__name__)

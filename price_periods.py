@@ -30,17 +30,27 @@ def convert_price_period(df, frequency, *, index_col="date"):
             "close": "last", "volume": "sum",
         })
     frame = frame.dropna(subset=["close"]).copy()
-    for n in (5, 10, 20, 60, 240):
-        frame[f"MA{n}"] = frame["close"].rolling(n, min_periods=n).mean()
-    frame["均量20"] = frame["volume"].rolling(20, min_periods=20).mean()
-    # 乖離率 BIAS = (收盤 - N 期均線) / N 期均線 × 100%。
-    # 先在完整的日／週／月行情上計算，再依觀察期間裁切。
-    for n in (6, 12, 24):
-        ma = frame["close"].rolling(n, min_periods=n).mean()
-        frame[f"BIAS{n}"] = (frame["close"] / ma.where(ma.ne(0)) - 1) * 100
-
+    frame = add_indicators(frame)
     frame.index.name = "date"
     return frame
+
+
+def add_indicators(frame):
+    """在完整、已排序的 OHLCV 資料上計算期數均線與乖離率。
+
+    每個週期的 MA5 就是 5 根該週期 K 棒的均價；
+    5 分 K 時不會錯用每日 MA5。
+    """
+    result = frame.copy()
+    close = pd.to_numeric(result["close"], errors="coerce")
+    volume = pd.to_numeric(result["volume"], errors="coerce")
+    for n in (5, 10, 20, 60, 240):
+        result[f"MA{n}"] = close.rolling(n, min_periods=n).mean()
+    result["均量20"] = volume.rolling(20, min_periods=20).mean()
+    for n in (6, 12, 24):
+        ma = close.rolling(n, min_periods=n).mean()
+        result[f"BIAS{n}"] = (close / ma.where(ma.ne(0)) - 1) * 100
+    return result
 
 
 def chart_tail_count(frequency, lookback, total):

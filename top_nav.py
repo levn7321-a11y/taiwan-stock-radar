@@ -165,14 +165,95 @@ def _theme_css(light):
       background: {panel};
       box-shadow: 0 12px 28px rgba(0,0,0,.22);
     }}
+
+    /* Phone layout: readable text, finger-friendly controls, and no page-wide overflow. */
+    .st-key-radar_mobile_nav {{ display: none; }}
+    @media (max-width: 767px) {{
+      html, body, [data-testid="stApp"] {{ font-size: 16px !important; }}
+      [data-testid="stMainBlockContainer"], .block-container {{
+        padding: 0.8rem 0.75rem 2rem !important;
+        max-width: 100% !important;
+      }}
+      [data-testid="stMain"] {{ overflow-x: clip; }}
+      [data-testid="stApp"] h1 {{ font-size: 1.45rem !important; line-height: 1.35 !important; }}
+      [data-testid="stApp"] h2 {{ font-size: 1.22rem !important; line-height: 1.4 !important; }}
+      [data-testid="stApp"] h3 {{ font-size: 1.08rem !important; }}
+      [data-testid="stApp"] p, [data-testid="stApp"] label {{
+        font-size: 0.96rem !important;
+        line-height: 1.55 !important;
+      }}
+      [data-testid="stApp"] [data-testid="stCaptionContainer"] p {{
+        font-size: 0.82rem !important;
+      }}
+      .st-key-radar_top_nav {{ display: none !important; }}
+      .st-key-radar_mobile_nav {{
+        display: block !important;
+        background: {panel};
+        border: 1px solid {border};
+        border-radius: 12px;
+        padding: 0.65rem 0.7rem 0.35rem;
+        margin: 0.4rem 0 0.9rem;
+      }}
+      .st-key-radar_mobile_nav [data-testid="stHorizontalBlock"] {{
+        align-items: end !important;
+        gap: 0.55rem !important;
+      }}
+      [data-testid="stApp"] button, [data-testid="stApp"] [role="button"] {{
+        min-height: 42px;
+      }}
+      [data-testid="stApp"] input, [data-testid="stApp"] textarea {{
+        font-size: 16px !important;
+      }}
+      [data-testid="stApp"] [data-testid="stMetric"] {{
+        padding: 0.65rem 0.75rem !important;
+        min-width: 0;
+      }}
+      [data-testid="stMetricValue"] {{
+        font-size: clamp(1.05rem, 4.8vw, 1.55rem) !important;
+      }}
+      [data-testid="stApp"] [data-testid="stTabs"] [role="tablist"] {{
+        overflow-x: auto !important;
+        flex-wrap: nowrap !important;
+        scrollbar-width: thin;
+      }}
+      [data-testid="stApp"] [data-testid="stTabs"] [role="tab"] {{
+        flex-shrink: 0 !important;
+        padding: 0.7rem 0.75rem !important;
+        white-space: nowrap;
+      }}
+      [data-testid="stApp"] [data-testid="stSegmentedControl"] {{
+        overflow-x: auto !important;
+        max-width: 100% !important;
+      }}
+      [data-testid="stApp"] [data-testid="stDataFrame"],
+      [data-testid="stApp"] [data-testid="stTable"],
+      [data-testid="stApp"] .stock-table-wrap {{
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }}
+      .stock-table {{ font-size: 13px !important; }}
+      .stock-table th, .stock-table td {{
+        padding: 9px 7px !important;
+      }}
+      .market-header {{
+        padding: 10px 12px !important;
+        margin: 10px 0 !important;
+      }}
+      [data-testid="stApp"] [data-testid="stVegaLiteChart"],
+      [data-testid="stApp"] [data-testid="stPlotlyChart"] {{
+        max-width: 100% !important;
+        overflow-x: auto;
+      }}
+    }}
     </style>
     """
 
 
-def _save_theme():
+def _save_theme(source_key="_radar_theme_toggle"):
     # Widget key is temporary and can be cleaned when switching Streamlit pages.
     # Copy to a non-widget session key before navigating.
-    st.session_state["radar_light_theme"] = bool(st.session_state["_radar_theme_toggle"])
+    st.session_state["radar_light_theme"] = bool(st.session_state[source_key])
     st.query_params["theme"] = "light" if st.session_state["radar_light_theme"] else "dark"
 
 
@@ -200,6 +281,7 @@ def show_top_nav(*, restore_db=True):
         st.session_state["radar_light_theme"] = (st.query_params["theme"] == "light")
     # Restore widget state on every page, rather than relying on widget-key persistence.
     st.session_state["_radar_theme_toggle"] = bool(st.session_state["radar_light_theme"])
+    st.session_state["_radar_mobile_theme_toggle"] = bool(st.session_state["radar_light_theme"])
     st.markdown(_theme_css(bool(st.session_state["radar_light_theme"])), unsafe_allow_html=True)
     with st.container(key="radar_top_nav"):
         cols = st.columns([1, 1, 1.2, 1, 1, 1, 0.65, 1.0], gap="small", vertical_alignment="center")
@@ -234,3 +316,29 @@ def show_top_nav(*, restore_db=True):
         with cols[-1]:
             st.toggle("☀️ 白底模式", key="_radar_theme_toggle",
                       on_change=_save_theme, help="關閉為黑底模式；切換後立即套用。")
+    # Render a compact, independent menu on phones; desktop retains popover navigation.
+    with st.container(key="radar_mobile_nav"):
+        mobile_destinations = [
+            ("🏠 市場掃描首頁", "app.py"),
+            ("📊 行情與均線", "pages/1_均線與法人籌碼.py"),
+            ("📈 個股技術分析", "pages/2_個股技術分析.py"),
+            ("🏦 法人買賣超排行", "pages/4_法人買賣超排行.py"),
+            ("⭐ 我的自選個股", "pages/3_自選個股.py"),
+            ("🏆 近期高分股票", "pages/5_近期高分股票.py"),
+        ]
+        nav_col, open_col = st.columns([3, 1], gap="small", vertical_alignment="bottom")
+        with nav_col:
+            selected_page = st.selectbox(
+                "📱 快速導覽", range(len(mobile_destinations)),
+                format_func=lambda i: mobile_destinations[i][0],
+                key="radar_mobile_destination",
+            )
+        with open_col:
+            if st.button("前往", key="radar_mobile_go", use_container_width=True):
+                st.switch_page(mobile_destinations[selected_page][1])
+        st.toggle(
+            "☀️ 白底模式", key="_radar_mobile_theme_toggle",
+            on_change=_save_theme, args=("_radar_mobile_theme_toggle",),
+            help="手機版也可切換黑底／白底",
+        )
+

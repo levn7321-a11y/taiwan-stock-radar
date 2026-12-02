@@ -4,16 +4,15 @@ from runtime_db import ensure_db
 import sqlite3
 from pathlib import Path
 
-# 六個主選單，每個都可以點擊開啟浮動式下拉選擇。
-MENUS = (
-    ("🏠 市場掃描", (("市場掃描首頁", "app.py"), ("行情／均線排行榜", "pages/1_均線與法人籌碼.py"))),
-    ("📊 行情與均線", (("行情與均線總覽", "pages/1_均線與法人籌碼.py"), ("個股技術分析", "pages/2_個股技術分析.py"), ("5分K（選股後切換）", "pages/1_均線與法人籌碼.py"))),
-    ("🏦 法人買賣超", (("法人買／賣超前 15 名", "pages/4_法人買賣超排行.py"), ("法人籌碼總覽", "pages/1_均線與法人籌碼.py"))),
-    ("⭐ 自選個股", (("我的自選個股", "pages/3_自選個股.py"), ("選股排行榜", "pages/1_均線與法人籌碼.py"))),
-    ("🏆 近期高分", (("近期高分股票", "pages/5_近期高分股票.py"), ("短線突破雷達", "app.py"))),
-    ("📈 個股分析", (("個股技術分析", "pages/2_個股技術分析.py"), ("自選個股走勢", "pages/3_自選個股.py"))),
+# 所有導覽都使用純文字；手機與電腦共用同一組目的地。
+NAV_LINKS = (
+    ("市場掃描", "app.py"),
+    ("行情與均線", "pages/1_均線與法人籌碼.py"),
+    ("個股分析", "pages/2_個股技術分析.py"),
+    ("法人買賣超", "pages/4_法人買賣超排行.py"),
+    ("自選個股", "pages/3_自選個股.py"),
+    ("近期高分", "pages/5_近期高分股票.py"),
 )
-
 
 def _theme_css(light):
     bg = "#f8fafc" if light else "#0c1422"
@@ -213,21 +212,21 @@ def _theme_css(light):
     /* Phone layout: readable text, finger-friendly controls, and no page-wide overflow. */
     .st-key-radar_mobile_nav {{ display: none; }}
     @media (max-width: 767px) {{
-      html, body, [data-testid="stApp"] {{ font-size: 16px !important; }}
+      html, body, [data-testid="stApp"] {{ font-size: 17px !important; }}
       [data-testid="stMainBlockContainer"], .block-container {{
         padding: 0.8rem 0.75rem 2rem !important;
         max-width: 100% !important;
       }}
       [data-testid="stMain"] {{ overflow-x: clip; }}
-      [data-testid="stApp"] h1 {{ font-size: 1.45rem !important; line-height: 1.35 !important; }}
-      [data-testid="stApp"] h2 {{ font-size: 1.22rem !important; line-height: 1.4 !important; }}
-      [data-testid="stApp"] h3 {{ font-size: 1.08rem !important; }}
+      [data-testid="stApp"] h1 {{ font-size: 1.6rem !important; line-height: 1.35 !important; }}
+      [data-testid="stApp"] h2 {{ font-size: 1.35rem !important; line-height: 1.4 !important; }}
+      [data-testid="stApp"] h3 {{ font-size: 1.15rem !important; }}
       [data-testid="stApp"] p, [data-testid="stApp"] label {{
-        font-size: 0.96rem !important;
-        line-height: 1.55 !important;
+        font-size: 1rem !important;
+        line-height: 1.65 !important;
       }}
       [data-testid="stApp"] [data-testid="stCaptionContainer"] p {{
-        font-size: 0.82rem !important;
+        font-size: 0.88rem !important;
       }}
       .st-key-radar_top_nav {{ display: none !important; }}
       .st-key-radar_mobile_nav {{
@@ -239,8 +238,8 @@ def _theme_css(light):
         margin: 0.4rem 0 0.9rem;
       }}
       .st-key-radar_mobile_nav .radar-mobile-heading {{
-        font-size: 18px !important;
-        line-height: 1.45;
+        font-size: 20px !important;
+        line-height: 1.5;
         font-weight: 750;
         letter-spacing: 0.01em;
         color: {text};
@@ -255,15 +254,15 @@ def _theme_css(light):
         display: flex !important;
         align-items: center !important;
         justify-content: flex-start !important;
-        min-height: 45px !important;
-        padding: 0.7rem 0.7rem !important;
+        min-height: 54px !important;
+        padding: 0.85rem 0.9rem !important;
         border: 1px solid {border} !important;
         border-radius: 8px !important;
         background: {panel} !important;
         color: {text} !important;
-        font-size: 16px !important;
+        font-size: 18px !important;
         font-weight: 600 !important;
-        line-height: 1.4 !important;
+        line-height: 1.6 !important;
         text-decoration: none !important;
         white-space: normal !important;
       }}
@@ -366,16 +365,8 @@ def show_top_nav(*, restore_db=True):
     st.markdown(_theme_css(bool(st.session_state["radar_light_theme"])), unsafe_allow_html=True)
     # Desktop: horizontal, directly clickable text links with no decorative icons.
     with st.container(key="radar_top_nav"):
-        desktop_destinations = [
-            ("市場掃描", "app.py"),
-            ("行情與均線", "pages/1_均線與法人籌碼.py"),
-            ("個股分析", "pages/2_個股技術分析.py"),
-            ("法人買賣超", "pages/4_法人買賣超排行.py"),
-            ("自選個股", "pages/3_自選個股.py"),
-            ("近期高分", "pages/5_近期高分股票.py"),
-        ]
         nav_cols = st.columns(6, gap="small", vertical_alignment="center")
-        for col, (label, target) in zip(nav_cols, desktop_destinations):
+        for col, (label, target) in zip(nav_cols, NAV_LINKS):
             with col:
                 st.page_link(target, label=label, use_container_width=True)
         search_col, theme_col = st.columns([4, 1], gap="medium", vertical_alignment="center")
@@ -409,16 +400,8 @@ def show_top_nav(*, restore_db=True):
     # st.page_link is native Streamlit navigation and preserves multi-page app routing.
     with st.container(key="radar_mobile_nav"):
         st.markdown('<div class="radar-mobile-heading">台股 AI 突破雷達</div>', unsafe_allow_html=True)
-        mobile_destinations = [
-            ("市場掃描", "app.py"),
-            ("行情與均線", "pages/1_均線與法人籌碼.py"),
-            ("個股分析", "pages/2_個股技術分析.py"),
-            ("法人買賣超", "pages/4_法人買賣超排行.py"),
-            ("自選個股", "pages/3_自選個股.py"),
-            ("近期高分", "pages/5_近期高分股票.py"),
-        ]
         mobile_cols = st.columns(2, gap="small")
-        for idx, (label, target) in enumerate(mobile_destinations):
+        for idx, (label, target) in enumerate(NAV_LINKS):
             with mobile_cols[idx % 2]:
                 st.page_link(target, label=label, use_container_width=True)
         st.toggle(
